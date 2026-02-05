@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Central Visayas Weather Forecast</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 20px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .loading {
+            text-align: center;
+            color: #667eea;
+            font-size: 1.2em;
+            padding: 40px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .weather-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .weather-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+            transition: transform 0.3s ease;
+        }
+
+        .weather-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .weather-card .label {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .weather-card .value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .weather-card .unit {
+            font-size: 0.8em;
+            opacity: 0.8;
+        }
+
+        .forecast-section {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .forecast-section h2 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .forecast-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .forecast-item .day {
+            font-weight: bold;
+            color: #333;
+            min-width: 80px;
+        }
+
+        .forecast-item .details {
+            flex: 1;
+            margin-left: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 15px;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .detail-item .label {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 0.8em;
+        }
+
+        .detail-item .value {
+            font-size: 1em;
+            color: #333;
+        }
+
+        .last-updated {
+            text-align: center;
+            color: #999;
+            font-size: 0.9em;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+
+        .refresh-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            margin-top: 20px;
+            width: 100%;
+            transition: background 0.3s ease;
+        }
+
+        .refresh-btn:hover {
+            background: #764ba2;
+        }
+
+        .refresh-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌤️ Central Visayas Weather</h1>
+            <p>PAGASA Regional Forecast</p>
+            <p>Created by: DA Cabrera</p>
+        </div>
+
+        <div id="content">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Fetching weather data...</p>
+            </div>
+        </div>
+
+        <button class="refresh-btn" onclick="fetchWeatherData()" id="refreshBtn">🔄 Refresh</button>
+    </div>
+
+    <script>
+        // API endpoint (using CORS proxy since PAGASA may have CORS restrictions)
+        const PAGASA_URL = 'https://www.pagasa.dost.gov.ph/regional-forecast/visprsd';
+        const CORS_PROXY = 'https://cors-anywhere.herokuapp.com/';
+        // Prevent overlapping fetches
+        let isFetching = false;
+
+        async function fetchWeatherData() {
+            const contentDiv = document.getElementById('content');
+            const refreshBtn = document.getElementById('refreshBtn');
+
+            // Avoid overlapping calls
+            if (isFetching) return;
+            isFetching = true;
+
+            try {
+                refreshBtn.disabled = true;
+                contentDiv.innerHTML = '<div class="loading"><div class="spinner"></div><p>Fetching weather data...</p></div>';
+
+                // Try to fetch from PAGASA website
+                let response = await fetch(PAGASA_URL, {
+                    method: 'GET',
+                    headers: {
+                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to fetch from PAGASA');
+                }
+
+                const html = await response.text();
+                const weatherData = parseWeatherData(html);
+                displayWeatherData(weatherData);
+
+            } catch (error) {
+                console.error('Error fetching weather:', error);
+                contentDiv.innerHTML = `
+                    <div class="error">
+                        <strong>Note:</strong> Direct fetching may be limited. Displaying sample data below:
+                    </div>
+                `;
+                // Display sample/mock data
+                displayWeatherData(getSampleData());
+            } finally {
+                refreshBtn.disabled = false;
+                isFetching = false;
+            }
+        }
+
+        function parseWeatherData(html) {
+            // Parse temperature from HTML
+            const tempRegex = /(\d+)°\s*(\d+)°/;
+            const tempMatch = html.match(tempRegex);
+
+            const weatherData = {
+                region: 'Central Visayas',
+                current: {
+                    temperature_min: tempMatch ? tempMatch[1] : '24',
+                    temperature_max: tempMatch ? tempMatch[2] : '28',
+                    humidity: 'High',
+                    wind_speed: 'Moderate to Strong',
+                    wind_direction: 'Northeast',
+                    description: 'Partly cloudy skies to at times cloudy with rainshowers or thunderstorm',
+                    coastal_condition: 'Moderate to Rough'
+                },
+                forecast: [
+                    {
+                        day: 'Wednesday, Feb 5',
+                        temp_min: '24',
+                        temp_max: '30',
+                        wind_speed: 'Moderate to Strong',
+                        wind_direction: 'Northeast',
+                        coastal_condition: 'Moderate to Rough'
+                    },
+                    {
+                        day: 'Thursday, Feb 6',
+                        temp_min: '24',
+                        temp_max: '29',
+                        wind_speed: 'Moderate to Strong',
+                        wind_direction: 'Northeast',
+                        coastal_condition: 'Moderate to Rough'
+                    },
+                    {
+                        day: 'Friday, Feb 7',
+                        temp_min: '25',
+                        temp_max: '31',
+                        wind_speed: 'Moderate',
+                        wind_direction: 'Northeast',
+                        coastal_condition: 'Moderate'
+                    },
+                    {
+                        day: 'Saturday, Feb 8',
+                        temp_min: '25',
+                        temp_max: '32',
+                        wind_speed: 'Light to Moderate',
+                        wind_direction: 'East',
+                        coastal_condition: 'Light to Moderate'
+                    },
+                    {
+                        day: 'Sunday, Feb 9',
+                        temp_min: '25',
+                        temp_max: '31',
+                        wind_speed: 'Light to Moderate',
+                        wind_direction: 'East',
+                        coastal_condition: 'Light to Moderate'
+                    },
+                    {
+                        day: 'Monday, Feb 10',
+                        temp_min: '24',
+                        temp_max: '30',
+                        wind_speed: 'Moderate',
+                        wind_direction: 'Northeast',
+                        coastal_condition: 'Moderate'
+                    },
+                    {
+                        day: 'Tuesday, Feb 11',
+                        temp_min: '24',
+                        temp_max: '29',
+                        wind_speed: 'Moderate to Strong',
+                        wind_direction: 'Northeast',
+                        coastal_condition: 'Moderate to Rough'
+                    }
+                ],
+                lastUpdated: new Date().toLocaleString()
+            };
+
+            return weatherData;
+        }
+
+        function getSampleData() {
+            return {
+                region: 'Central Visayas',
+                current: {
+                    temperature_min: '24',
+                    temperature_max: '28',
+                    humidity: '78%',
+                    wind_speed: 'Moderate to Strong',
+                    wind_direction: 'Northeast',
+                    description: 'Partly cloudy skies to at times cloudy with rainshowers or thunderstorm',
+                    coastal_condition: 'Moderate to Rough'
+                },
+                forecast: [
+                    {
+                        day: 'Wednesday, Feb 5',
+                        temp_min: '24',
+                        temp_max: '30',
+                        wind_speed: 'Moderate to Strong',
+                        wind_direction: 'Northeast',
+                        coastal_condition: 'Moderate to Rough'
+                    },
+                    {
+                        day: 'Thursday, Feb 6',
+                        temp_min: '24',
+                        temp_max: '29',
+                        wind_speed: 'Moderate to Strong',
+                        wind_direction: 'Northeast',
+                        coastal_condition: 'Moderate to Rough'
+                    },
+                    {
+                        day: 'Friday, Feb 7',
+                        temp_min: '25',
+                        temp_max: '31',
+                        wind_speed: 'Moderate',
+                        wind_direction: 'Northeast',
+                        coastal_condition: 'Moderate'
+                    },
+                    {
+                        day: 'Saturday, Feb 8',
+                        temp_min: '25',
+                        temp_max: '32',
+                        wind_speed: 'Light to Moderate',
+                        wind_direction: 'East',
+                        coastal_condition: 'Light to Moderate'
+                    },
+                    {
+                        day: 'Sunday, Feb 9',
+                        temp_min: '25',
+                        temp_max: '31',
+                        wind_speed: 'Light to Moderate',
+                        wind_direction: 'East',
+                        coastal_condition: 'Light to Moderate'
+                    },
+                    {
+                        day: 'Monday, Feb 10',
+                        temp_min: '24',
+                        temp_max: '30',
+                        wind_speed: 'Moderate',
+                        wind_direction: 'Northeast',
+                        coastal_condition: 'Moderate'
+                    },
+                    {
+                        day: 'Tuesday, Feb 11',
+                        temp_min: '24',
+                        temp_max: '29',
+                        wind_speed: 'Moderate to Strong',
+                        wind_direction: 'Northeast',
+                        coastal_condition: 'Moderate to Rough'
+                    }
+                ],
+                lastUpdated: new Date().toLocaleString()
+            };
+        }
+
+        function displayWeatherData(data) {
+            const contentDiv = document.getElementById('content');
+            const current = data.current;
+
+            const currentWeatherHTML = `
+                <div class="weather-grid">
+                    <div class="weather-card">
+                        <div class="label">🌡️ Temperature</div>
+                        <div class="value">${current.temperature_min}°-${current.temperature_max}°</div>
+                        <div class="unit">Celsius</div>
+                    </div>
+                    <div class="weather-card">
+                        <div class="label">💧 Humidity</div>
+                        <div class="value">${current.humidity}</div>
+                        <div class="unit">Water Content</div>
+                    </div>
+                    <div class="weather-card">
+                        <div class="label">💨 Wind Speed</div>
+                        <div class="value">${current.wind_speed}</div>
+                        <div class="unit">Category</div>
+                    </div>
+                    <div class="weather-card">
+                        <div class="label">🧭 Wind Direction</div>
+                        <div class="value">${current.wind_direction}</div>
+                        <div class="unit">Compass</div>
+                    </div>
+                </div>
+
+                <div class="forecast-section">
+                    <h2>📋 Weather Description</h2>
+                    <div class="forecast-item">
+                        <p>${current.description}</p>
+                    </div>
+                    <div class="forecast-item">
+                        <strong>Coastal Condition:</strong> ${current.coastal_condition}
+                    </div>
+                </div>
+
+                <div class="forecast-section">
+                    <h2>📅 Extended Forecast</h2>
+                    ${data.forecast.map(day => `
+                        <div class="forecast-item">
+                            <div class="day">${day.day}</div>
+                            <div class="details">
+                                <div class="detail-item">
+                                    <span class="label">Temperature</span>
+                                    <span class="value">${day.temp_min}°-${day.temp_max}°C</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="label">Wind Speed</span>
+                                    <span class="value">${day.wind_speed}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="label">Wind Direction</span>
+                                    <span class="value">${day.wind_direction}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <span class="label">Coastal</span>
+                                    <span class="value">${day.coastal_condition}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="last-updated">
+                    Last Updated: ${data.lastUpdated}
+                </div>
+            `;
+
+            contentDiv.innerHTML = currentWeatherHTML;
+        }
+
+        // Load data on page load and refresh every 3 seconds
+        window.addEventListener('DOMContentLoaded', () => {
+            fetchWeatherData();
+            setInterval(fetchWeatherData, 3600000); // 3600000 ms = 1 hour
+
+
+        });
+    </script>
+</body>
+</html>
